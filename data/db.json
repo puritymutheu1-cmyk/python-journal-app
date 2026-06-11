@@ -1,0 +1,79 @@
+{
+    "users": [
+        {
+            "id": 1,
+            "name": "Purity Mutheu",
+            "email": "purity@example.com"
+        },
+        {
+            "id": 2,
+            "name": "Jane Doe",
+            "email": "jane@example.com"
+        },
+        {
+            "id": 3,
+            "name": "Purity",
+            "email": "purity@email.com"
+        }
+    ],
+    "projects": [
+        {
+            "id": 1,
+            "title": "Personal Journal",
+            "description": "Daily reflections",
+            "due_date": "2025-12-31",
+            "user_id": 1
+        },
+        {
+            "id": 2,
+            "title": "Work Notes",
+            "description": "Meeting notes and action items",
+            "due_date": "2025-06-30",
+            "user_id": 1
+        },
+        {
+            "id": 3,
+            "title": "Travel Blog",
+            "description": "Trips and adventures",
+            "due_date": "2026-06-05",
+            "user_id": 2
+        },
+        {
+            "id": 4,
+            "title": "My First Project",
+            "description": "Testing the app",
+            "due_date": "2025-12-31",
+            "user_id": 1
+        }
+    ],
+    "tasks": [
+        {
+            "id": 1,
+            "title": "Write Monday entry",
+            "status": "complete",
+            "assigned_to": "Purity Mutheu",
+            "project_id": 1
+        },
+        {
+            "id": 2,
+            "title": "Write Tuesday entry",
+            "status": "complete",
+            "assigned_to": "Purity Mutheu",
+            "project_id": 1
+        },
+        {
+            "id": 3,
+            "title": "Summarise sprint meeting",
+            "status": "in_progress",
+            "assigned_to": "Purity Mutheu",
+            "project_id": 2
+        },
+        {
+            "id": 4,
+            "title": "Draft Nairobi post",
+            "status": "pending",
+            "assigned_to": "Jane Doe",
+            "project_id": 3
+        }
+    ]
+}
