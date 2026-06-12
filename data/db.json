@@ -14,6 +14,11 @@
             "id": 3,
             "name": "Purity",
             "email": "purity@email.com"
+        },
+        {
+            "id": 4,
+            "name": "Kayla",
+            "email": "kayla420@gmail.com"
         }
     ],
     "projects": [
@@ -44,6 +49,13 @@
             "description": "Testing the app",
             "due_date": "2025-12-31",
             "user_id": 1
+        },
+        {
+            "id": 5,
+            "title": "cookin vlog",
+            "description": "Writing downs recipes and cooking procedures",
+            "due_date": "2026-07-01",
+            "user_id": 4
         }
     ],
     "tasks": [
@@ -51,29 +63,36 @@
             "id": 1,
             "title": "Write Monday entry",
             "status": "complete",
-            "assigned_to": "Purity Mutheu",
+            "assigned_to": "Purity Mutua",
             "project_id": 1
         },
         {
             "id": 2,
             "title": "Write Tuesday entry",
             "status": "complete",
-            "assigned_to": "Purity Mutheu",
+            "assigned_to": "Precious OKello",
             "project_id": 1
         },
         {
             "id": 3,
             "title": "Summarise sprint meeting",
-            "status": "in_progress",
-            "assigned_to": "Purity Mutheu",
+            "status": "complete",
+            "assigned_to": "Purity Mutua",
             "project_id": 2
         },
         {
             "id": 4,
             "title": "Draft Nairobi post",
             "status": "pending",
-            "assigned_to": "Jane Doe",
+            "assigned_to": "Jane Maina",
             "project_id": 3
+        },
+        {
+            "id": 5,
+            "title": "Run errands around town",
+            "status": "pending",
+            "assigned_to": "Joyce Ndunge",
+            "project_id": 4
         }
     ]
 }

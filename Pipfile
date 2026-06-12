@@ -5,6 +5,7 @@ name = "pypi"
 
 [packages]
 rich = "*"
+click = "*"
 
 [dev-packages]
 pytest = "*"

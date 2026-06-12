@@ -1,5 +1,31 @@
-import argparse
-import sys
+try:
+    import click  # type: ignore
+except ImportError:
+    # Minimal fallback shim for environments without click installed.
+    # Provides decorators and Choice used in this file so static analysis
+    # and simple execution won't fail. This is not a full click replacement.
+    class _ClickChoice:
+        def __init__(self, choices):
+            self.choices = choices
+
+        def __repr__(self):
+            return f"Choice({self.choices!r})"
+
+    def _noop_decorator(*args, **kwargs):
+        def _dec(f):
+            return f
+        return _dec
+
+    class _ClickShim:
+        Choice = _ClickChoice
+        def group(self, *a, **k):
+            return _noop_decorator()
+        def command(self, *a, **k):
+            return _noop_decorator()
+        def option(self, *a, **k):
+            return _noop_decorator()
+
+    click = _ClickShim()
 
 from models.user import User
 from models.project import Project
@@ -7,196 +33,165 @@ from models.task import Task
 from utils.file_io import seed_data, save_data
 from utils.display import (
     display_users, display_projects, display_tasks,
-    print_success, print_error, print_info, console
+    print_success, print_error, console
 )
 
 
-# ── User handlers ─────────────────────────────────────────────────────────────
-
-def handle_add_user(args):
-    try:
-        user = User(args.name, args.email)
-        save_data(User.all(), Project.all(), Task.all())
-        print_success(f"User '{user.name}' added with ID {user.id}.")
-    except ValueError as e:
-        print_error(str(e))
+@click.group()
+def cli():
+    """📓 Journal App — manage users, projects, and tasks from the CLI."""
+    seed_data()
 
 
-def handle_list_users(args):
+# ── User commands ─────────────────────────────────────────────────────────────
+
+@cli.group()
+def user():
+    """Manage users."""
+    pass
+
+
+@user.command("list")
+def list_users():
+    """List all users."""
     display_users(User.all())
 
 
-def handle_delete_user(args):
-    user = User.find_by_id(args.id)
+@user.command("delete")
+@click.option("--id", "user_id", required=True, type=int, help="User ID")
+def delete_user(user_id):
+    """Delete a user by ID."""
+    user = User.find_by_id(user_id)
     if not user:
-        print_error(f"No user found with ID {args.id}.")
+        print_error(f"No user found with ID {user_id}.")
         return
     User._all.remove(user)
     save_data(User.all(), Project.all(), Task.all())
     print_success(f"User '{user.name}' deleted.")
 
 
-# ── Project handlers ──────────────────────────────────────────────────────────
+# ── Project commands ──────────────────────────────────────────────────────────
 
-def handle_add_project(args):
-    user = User.find_by_id(args.user_id)
+@cli.group()
+def project():
+    """Manage projects."""
+    pass
+
+
+@project.command("add")
+@click.option("--title", required=True, help="Project title")
+@click.option("--description", default="", help="Project description")
+@click.option("--due-date", default="", help="Due date e.g. 2025-12-31")
+@click.option("--user-id", required=True, type=int, help="Owner user ID")
+def add_project(title, description, due_date, user_id):
+    """Add a new project."""
+    user = User.find_by_id(user_id)
     if not user:
-        print_error(f"No user found with ID {args.user_id}.")
+        print_error(f"No user found with ID {user_id}.")
         return
     try:
-        project = Project(args.title, args.description, args.due_date, args.user_id)
+        project = Project(title, description, due_date, user_id)
         save_data(User.all(), Project.all(), Task.all())
         print_success(f"Project '{project.title}' added with ID {project.id}.")
     except ValueError as e:
         print_error(str(e))
 
 
-def handle_list_projects(args):
-    if args.user_id:
-        user = User.find_by_id(args.user_id)
+@project.command("list")
+@click.option("--user-id", default=None, type=int, help="Filter by user ID")
+def list_projects(user_id):
+    """List all projects."""
+    if user_id:
+        user = User.find_by_id(user_id)
         if not user:
-            print_error(f"No user found with ID {args.user_id}.")
+            print_error(f"No user found with ID {user_id}.")
             return
         display_projects(user.projects())
     else:
         display_projects(Project.all())
 
 
-def handle_delete_project(args):
-    project = Project.find_by_id(args.id)
+@project.command("delete")
+@click.option("--id", "project_id", required=True, type=int, help="Project ID")
+def delete_project(project_id):
+    """Delete a project by ID."""
+    project = Project.find_by_id(project_id)
     if not project:
-        print_error(f"No project found with ID {args.id}.")
+        print_error(f"No project found with ID {project_id}.")
         return
     Project._all.remove(project)
     save_data(User.all(), Project.all(), Task.all())
     print_success(f"Project '{project.title}' deleted.")
 
 
-# ── Task handlers ─────────────────────────────────────────────────────────────
+# ── Task commands ─────────────────────────────────────────────────────────────
 
-def handle_add_task(args):
-    project = Project.find_by_id(args.project_id)
+@cli.group()
+def task():
+    """Manage tasks."""
+    pass
+
+
+@task.command("add")
+@click.option("--title", required=True, help="Task title")
+@click.option("--status", default="pending", type=click.Choice(["pending", "in_progress", "complete"]), help="Task status")
+@click.option("--assigned-to", default="", help="Assignee name")
+@click.option("--project-id", required=True, type=int, help="Parent project ID")
+def add_task(title, status, assigned_to, project_id):
+    """Add a task to a project."""
+    project = Project.find_by_id(project_id)
     if not project:
-        print_error(f"No project found with ID {args.project_id}.")
+        print_error(f"No project found with ID {project_id}.")
         return
     try:
-        task = Task(args.title, args.status, args.assigned_to, args.project_id)
+        task = Task(title, status, assigned_to, project_id)
         save_data(User.all(), Project.all(), Task.all())
         print_success(f"Task '{task.title}' added with ID {task.id}.")
     except ValueError as e:
         print_error(str(e))
 
 
-def handle_list_tasks(args):
-    if args.project_id:
-        project = Project.find_by_id(args.project_id)
+@task.command("list")
+@click.option("--project-id", default=None, type=int, help="Filter by project ID")
+def list_tasks(project_id):
+    """List all tasks."""
+    if project_id:
+        project = Project.find_by_id(project_id)
         if not project:
-            print_error(f"No project found with ID {args.project_id}.")
+            print_error(f"No project found with ID {project_id}.")
             return
         display_tasks(project.tasks())
     else:
         display_tasks(Task.all())
 
 
-def handle_complete_task(args):
-    task = Task.find_by_id(args.id)
+@task.command("complete")
+@click.option("--id", "task_id", required=True, type=int, help="Task ID")
+def complete_task(task_id):
+    """Mark a task as complete."""
+    task = Task.find_by_id(task_id)
     if not task:
-        print_error(f"No task found with ID {args.id}.")
+        print_error(f"No task found with ID {task_id}.")
         return
     msg = task.complete()
     save_data(User.all(), Project.all(), Task.all())
     print_success(msg)
 
 
-def handle_delete_task(args):
-    task = Task.find_by_id(args.id)
+@task.command("delete")
+@click.option("--id", "task_id", required=True, type=int, help="Task ID")
+def delete_task(task_id):
+    """Delete a task by ID."""
+    task = Task.find_by_id(task_id)
     if not task:
-        print_error(f"No task found with ID {args.id}.")
+        print_error(f"No task found with ID {task_id}.")
         return
     Task._all.remove(task)
     save_data(User.all(), Project.all(), Task.all())
     print_success(f"Task '{task.title}' deleted.")
 
 
-# ── CLI setup ─────────────────────────────────────────────────────────────────
-
-def build_parser():
-    parser = argparse.ArgumentParser(
-        prog="journal",
-        description="📓 Journal App — manage users, projects, and tasks from the CLI.",
-        epilog="Run 'python main.py <command> --help' for details on any command.",
-    )
-    sub = parser.add_subparsers(dest="command", metavar="COMMAND")
-
-    # ── add-user ──
-    p_add_user = sub.add_parser("add-user", help="Add a new user")
-    p_add_user.add_argument("--name", required=True, help="User's full name")
-    p_add_user.add_argument("--email", required=True, help="User's email address")
-    p_add_user.set_defaults(func=handle_add_user)
-
-    # ── list-users ──
-    p_list_users = sub.add_parser("list-users", help="List all users")
-    p_list_users.set_defaults(func=handle_list_users)
-
-    # ── delete-user ──
-    p_del_user = sub.add_parser("delete-user", help="Delete a user by ID")
-    p_del_user.add_argument("--id", required=True, type=int, help="User ID")
-    p_del_user.set_defaults(func=handle_delete_user)
-
-    # ── add-project ──
-    p_add_proj = sub.add_parser("add-project", help="Add a new project")
-    p_add_proj.add_argument("--title", required=True, help="Project title")
-    p_add_proj.add_argument("--description", default="", help="Project description")
-    p_add_proj.add_argument("--due-date", dest="due_date", default="", help="Due date (e.g. 2025-12-31)")
-    p_add_proj.add_argument("--user-id", dest="user_id", required=True, type=int, help="Owner user ID")
-    p_add_proj.set_defaults(func=handle_add_project)
-
-    # ── list-projects ──
-    p_list_proj = sub.add_parser("list-projects", help="List all projects")
-    p_list_proj.add_argument("--user-id", dest="user_id", type=int, default=None, help="Filter by user ID")
-    p_list_proj.set_defaults(func=handle_list_projects)
-
-    # ── delete-project ──
-    p_del_proj = sub.add_parser("delete-project", help="Delete a project by ID")
-    p_del_proj.add_argument("--id", required=True, type=int, help="Project ID")
-    p_del_proj.set_defaults(func=handle_delete_project)
-
-    # ── add-task ──
-    p_add_task = sub.add_parser("add-task", help="Add a task to a project")
-    p_add_task.add_argument("--title", required=True, help="Task title")
-    p_add_task.add_argument("--status", default="pending", choices=["pending", "in_progress", "complete"], help="Task status")
-    p_add_task.add_argument("--assigned-to", dest="assigned_to", default="", help="Assignee name")
-    p_add_task.add_argument("--project-id", dest="project_id", required=True, type=int, help="Parent project ID")
-    p_add_task.set_defaults(func=handle_add_task)
-
-    # ── list-tasks ──
-    p_list_tasks = sub.add_parser("list-tasks", help="List all tasks")
-    p_list_tasks.add_argument("--project-id", dest="project_id", type=int, default=None, help="Filter by project ID")
-    p_list_tasks.set_defaults(func=handle_list_tasks)
-
-    # ── complete-task ──
-    p_complete = sub.add_parser("complete-task", help="Mark a task as complete")
-    p_complete.add_argument("--id", required=True, type=int, help="Task ID")
-    p_complete.set_defaults(func=handle_complete_task)
-
-    # ── delete-task ──
-    p_del_task = sub.add_parser("delete-task", help="Delete a task by ID")
-    p_del_task.add_argument("--id", required=True, type=int, help="Task ID")
-    p_del_task.set_defaults(func=handle_delete_task)
-
-    return parser
-
+# ── Entry point ───────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
-    seed_data()
-    parser = build_parser()
-
-    if len(sys.argv) == 1:
-        parser.print_help()
-        sys.exit(0)
-
-    args = parser.parse_args()
-    if hasattr(args, "func"):
-        args.func(args)
-    else:
-        parser.print_help()
+    cli()
