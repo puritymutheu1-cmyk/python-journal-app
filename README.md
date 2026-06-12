@@ -116,7 +116,12 @@ python main.py task add --title "Write first entry" --project-id 1
 
 # Mark the task as complete
 python main.py task complete --id 1
+
+
+# List all tasks
+python main.py task list
 ```
+
 
 ---
 
@@ -125,3 +130,7 @@ python main.py task complete --id 1
 **Purity Mutheu**
 GitHub: [@puritymutheucmyk-1](https://github.com/puritymutheucmyk-1)
 Project repo: [python-journal-app](https://github.com/puritymutheucmyk-1/python-journal-app)
+
+
+
+
